@@ -1,20 +1,18 @@
 package com.ritense.valtimoplugins.openvtb.service
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.databind.cfg.CoercionAction
-import com.fasterxml.jackson.databind.cfg.CoercionInputShape
-import com.fasterxml.jackson.databind.type.LogicalType
 import com.ritense.valtimoplugins.openvtb.client.apis.BerichtenApi
 import com.ritense.valtimoplugins.openvtb.client.models.Bericht
 import com.ritense.valtimoplugins.openvtb.client.models.PaginatedBerichtList
 import com.ritense.valtimoplugins.openvtb.client.models.PatchedBerichtGeopendOp
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.HttpHeaders
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.web.client.RestClient
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.cfg.EnumFeature
+import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -64,8 +62,8 @@ class OpenVtbBerichtenApiService {
                 .baseUrl(baseUrl.toString())
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Token $token")
                 .messageConverters { converters ->
-                    converters.removeIf { it is MappingJackson2HttpMessageConverter }
-                    converters.add(MappingJackson2HttpMessageConverter(objectMapper))
+                    converters.removeIf { it is JacksonJsonHttpMessageConverter }
+                    converters.add(JacksonJsonHttpMessageConverter(objectMapper))
                 }.requestInterceptor { request, body, execution ->
                     logger.debug { "${request.method} ${request.uri} body=${String(body)}" }
                     execution.execute(request, body)
@@ -81,21 +79,22 @@ class OpenVtbBerichtenApiService {
          *   numeric timestamps, as required by the Open VTB Berichten API;
          * - omits null fields so read-only fields (`url`, `urn`, `uuid`) and unset optional fields
          *   are not sent in create/update request bodies;
-         * - coerces an empty string to `null` for enums, because the API represents an unset
-         *   `handelingsPerspectief` as `""` rather than omitting it or sending `null`.
+         * - reads an empty string as `null` for enums, because the API represents an unset
+         *   `handelingsPerspectief` as `""` rather than omitting it or sending `null`. The generated
+         *   enums reject unknown values in their `@JsonCreator`, so this also reads unknown values as `null`.
          *
-         * [Jackson2ObjectMapperBuilder] auto-registers the well-known modules (Kotlin, JSR-310)
-         * so response deserialization keeps working.
+         * Registers the modules on the classpath (Kotlin) and ignores unknown properties, as Spring's
+         * Jackson 2 builder did, so response deserialization keeps working.
          */
-        private val objectMapper: ObjectMapper =
-            Jackson2ObjectMapperBuilder
-                .json()
-                .featuresToDisable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .serializationInclusion(JsonInclude.Include.NON_NULL)
-                .build<ObjectMapper>()
-                .apply {
-                    coercionConfigFor(LogicalType.Enum)
-                        .setCoercion(CoercionInputShape.EmptyString, CoercionAction.AsNull)
-                }
+        private val objectMapper: JsonMapper =
+            JsonMapper
+                .builder()
+                .findAndAddModules()
+                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .changeDefaultPropertyInclusion {
+                    JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, JsonInclude.Include.USE_DEFAULTS)
+                }.enable(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
+                .build()
     }
 }
