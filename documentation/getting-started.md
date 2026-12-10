@@ -6,7 +6,7 @@ example application, see the [Example Application](open-vtb-plugin.md) guide ins
 ## Prerequisites
 
 - Java 21
-- Node 20 (for the frontend)
+- Node 22 (for the frontend)
 - [Docker (Desktop)](https://www.docker.com/products/docker-desktop/)
 - An [Open-VTB](https://github.com/maykinmedia/open-vtb) instance to send berichten to (a local stack
   is available under `open-vtb/`)

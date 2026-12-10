@@ -17,8 +17,9 @@ class OpenVtbBerichtenAutoConfiguration {
     fun openVtbBerichtenPluginFactory(
         pluginService: PluginService,
         openVtbBerichtenApiService: OpenVtbBerichtenApiService,
-    ): OpenVtbBerichtenPluginFactory = OpenVtbBerichtenPluginFactory(
-        pluginService = pluginService,
-        openVtbBerichtenApiService = openVtbBerichtenApiService
-    )
+    ): OpenVtbBerichtenPluginFactory =
+        OpenVtbBerichtenPluginFactory(
+            pluginService = pluginService,
+            openVtbBerichtenApiService = openVtbBerichtenApiService,
+        )
 }
