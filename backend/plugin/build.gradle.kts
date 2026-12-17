@@ -20,7 +20,7 @@ val valtimoVersion: String by project
 val operatonVersion: String by project
 
 plugins {
-    id("org.openapi.generator") version "7.23.0"
+    id("org.openapi.generator") version "7.28.0"
 }
 
 dockerCompose {
@@ -75,7 +75,7 @@ openApiGenerate {
         mapOf(
             "library" to "jvm-spring-restclient",
             "serializationLibrary" to "jackson",
-            "useSpringBoot3" to "true",
+            "useSpringBoot4" to "true",
         )
 }
 

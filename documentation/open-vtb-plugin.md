@@ -7,7 +7,7 @@ the plugin inside a full GZAC/Valtimo stack and registers berichten (messages) i
 ## Prerequisites
 
 - Java 21
-- Node 20 (for the frontend)
+- Node 22 (for the frontend)
 - [Docker (Desktop)](https://www.docker.com/products/docker-desktop/)
 
 ## Running the example application
